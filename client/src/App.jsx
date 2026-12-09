@@ -4,7 +4,7 @@ import {
   Search, Plus, Pin, PinOff, Pencil, Trash2, X,
   BookOpen, LayoutDashboard, FileText, Download,
   Moon, Sun, Tag, Clock, Sparkles, Eye, Edit3,
-  Filter, RefreshCw, Printer, CheckCircle2, Wifi, WifiOff
+  Filter, RefreshCw, Printer, CheckCircle2
 } from "lucide-react";
 import { io } from "socket.io-client";
 import ReactMarkdown from "react-markdown";
@@ -76,17 +76,25 @@ function App() {
   const [tagInput, setTagInput] = useState("");
   const [preview, setPreview] = useState(false);
 
-  const [darkMode, setDarkMode] = useState(false);
+  // Load the saved theme when the app opens.
+  const [darkMode, setDarkMode] = useState(
+    () => localStorage.getItem("notenest-theme") === "dark"
+  );
+
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [connected, setConnected] = useState(false);
+
+  // Remember the selected theme after refresh.
+  useEffect(() => {
+    localStorage.setItem("notenest-theme", darkMode ? "dark" : "light");
+  }, [darkMode]);
 
   // Load notes from the backend.
   async function loadNotes() {
     try {
       const data = await apiRequest(`${API_URL}/notes`);
 
-      // The backend returns { success, count, notes }.
       const receivedNotes = Array.isArray(data)
         ? data
         : Array.isArray(data.notes)
@@ -102,7 +110,7 @@ function App() {
     }
   }
 
-  // Connect all open browser tabs through Socket.IO.
+  // Connect browser tabs using Socket.IO.
   useEffect(() => {
     loadNotes();
 
@@ -137,17 +145,13 @@ function App() {
     });
 
     socket.on("note:deleted", ({ id }) => {
-      setNotes((current) =>
-        current.filter((note) => note.id !== id)
-      );
+      setNotes((current) => current.filter((note) => note.id !== id));
     });
 
-    return () => {
-      socket.disconnect();
-    };
+    return () => socket.disconnect();
   }, []);
 
-  // Collect all unique tags.
+  // Collect unique tags.
   const allTags = useMemo(() => {
     const tags = notes.flatMap((note) =>
       Array.isArray(note.tags) ? note.tags : []
@@ -248,7 +252,9 @@ function App() {
       return;
     }
 
-    if (!form.tags.some((item) => item.toLowerCase() === tag.toLowerCase())) {
+    if (!form.tags.some(
+      (item) => item.toLowerCase() === tag.toLowerCase()
+    )) {
       setForm((current) => ({
         ...current,
         tags: [...current.tags, tag]
@@ -292,7 +298,6 @@ function App() {
         })
       });
 
-      // The backend returns the saved note inside data.note.
       const savedNote = data.note;
 
       if (!savedNote || !savedNote.id) {
@@ -375,7 +380,7 @@ function App() {
     }
   }
 
-  // Download every note as one Markdown file.
+  // Download all notes as Markdown.
   function downloadMarkdown() {
     if (!notes.length) {
       setError("There are no notes to export yet.");
@@ -413,7 +418,7 @@ function App() {
     URL.revokeObjectURL(url);
   }
 
-  // Open the browser print dialog to save notes as PDF.
+  // Open print dialog to save notes as PDF.
   function exportPDF() {
     if (!notes.length) {
       setError("There are no notes to export yet.");
@@ -432,7 +437,6 @@ function App() {
           <div className="brand-icon">
             <BookOpen size={23} />
           </div>
-
           <div>
             <h2>NoteNest</h2>
             <span>Your thoughts, beautifully kept.</span>
@@ -534,6 +538,33 @@ function App() {
               {connected ? "Live sync connected" : "Connecting..."}
             </span>
 
+            {/* Visible dark mode toggle */}
+            <button
+              type="button"
+              onClick={() => setDarkMode((value) => !value)}
+              title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                padding: "10px 15px",
+                borderRadius: "12px",
+                border: darkMode
+                  ? "1px solid #65547f"
+                  : "1px solid #ded6f5",
+                background: darkMode ? "#403653" : "#f1edff",
+                color: darkMode ? "#ffffff" : "#59418f",
+                fontWeight: "700",
+                fontSize: "13px",
+                cursor: "pointer",
+                whiteSpace: "nowrap"
+              }}
+            >
+              {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+              {darkMode ? "Light Mode" : "Dark Mode"}
+            </button>
+
             <button
               className="icon-button"
               title="Refresh notes"
@@ -626,12 +657,10 @@ function App() {
           <div className="section-heading">
             <div>
               <div className="eyebrow">YOUR COLLECTION</div>
-
               <h2>
                 {showPinnedOnly ? "Pinned notes" : "All your notes"}{" "}
                 <span>({filteredNotes.length})</span>
               </h2>
-
               <p>Your ideas, organised just the way you like.</p>
             </div>
 
@@ -643,7 +672,6 @@ function App() {
           <div className="toolbar">
             <div className="search-box">
               <Search size={18} />
-
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
@@ -825,7 +853,6 @@ function App() {
                 <div className="eyebrow">
                   {editingId ? "REFINE YOUR THOUGHT" : "A NEW THOUGHT"}
                 </div>
-
                 <h2>{editingId ? "Edit your note" : "Create a note"}</h2>
               </div>
 
