@@ -10,22 +10,29 @@ const { randomUUID } = require("crypto");
 const app = express();
 const server = http.createServer(app);
 
+// Render provides its own PORT.
+const PORT = process.env.PORT || 5000;
+
+// Allow local development and the deployed frontend.
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.CLIENT_URL
+].filter(Boolean);
+
+const corsOptions = {
+  origin: allowedOrigins,
+  methods: ["GET", "POST", "PUT", "DELETE"]
+};
+
 const io = new Server(server, {
-  cors: {
-    origin: ["http://localhost:5173"],
-    methods: ["GET", "POST", "PUT", "DELETE"]
-  }
+  cors: corsOptions
 });
 
-const PORT = 5000;
+app.use(cors(corsOptions));
+app.use(express.json({ limit: "1mb" }));
+
 const DATA_DIRECTORY = path.join(__dirname, "data");
 const DATA_FILE = path.join(DATA_DIRECTORY, "notes.json");
-
-app.use(cors({
-  origin: ["http://localhost:5173"]
-}));
-
-app.use(express.json({ limit: "1mb" }));
 
 // Create the data folder and file automatically.
 if (!fs.existsSync(DATA_DIRECTORY)) {
@@ -319,8 +326,8 @@ server.listen(PORT, () => {
   console.log("----------------------------------");
   console.log("       NOTENEST BACKEND");
   console.log("----------------------------------");
-  console.log(`Server running at http://localhost:${PORT}`);
-  console.log(`Health check: http://localhost:${PORT}/health`);
-  console.log(`Notes API: http://localhost:${PORT}/notes`);
+  console.log(`Server running on port ${PORT}`);
+  console.log(`Health check: /health`);
+  console.log(`Notes API: /notes`);
   console.log("----------------------------------");
 });
